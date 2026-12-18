@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitalWeight — Child & Adult Weight Calculator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom smooth transitions and subtle animations */
+        body {
+            background-color: #f4f7f7;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .gauge-marker {
+            transition: left 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        /* Hide number input spinners for cleaner UI */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-100 selection:text-brand-900">
+
+            <!-- Unit Switcher (Metric / Imperial) -->
+            <div class="inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200/70" role="group" aria-label="Unit System">
+                <button id="unitMetricBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 bg-white text-brand-700 shadow-sm">
+                    Metric (kg)
+                </button>
+                <button id="unitImperialBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900">
+                    Imperial (lbs)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left Column: Input Form -->
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="text-base font-bold text-slate-900">Enter Details</h2>
+                    <span id="modeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200/80 transition-colors">
+                        <span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span>
+                        Adult (20+)
+                    </span>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="grid grid-cols-2 gap-2 mb-5 p-1 bg-slate-100 rounded-xl">
+                    <button type="button" id="presetChildBtn" class="py-2 px-3 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        Child / Teen (2–19)
+                    </button>
+                    <button type="button" id="presetAdultBtn" class="py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-brand-700 shadow-sm">
+                        Adult (20+)
+                    </button>
+                </div>
+
+                <form id="calcForm" class="space-y-4" novalidate>
+                    <!-- Biological Sex -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Biological Sex</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="sex" value="male" class="peer sr-only" checked>
+                                <div class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700 transition-all">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <circle cx="10" cy="14" r="5" stroke-width="2"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 5l-5.4 5.4M19 5h-5m5 0v5"/>
+                                    </svg>
+                                    Male
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="sex" value="female" class="peer sr-only">
+                                <div class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700 transition-all">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <circle cx="12" cy="9" r="5" stroke-width="2"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v7m-3-3h6"/>
+                                    </svg>
+                                    Female
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Age Input -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="ageInput" class="text-xs font-semibold text-slate-700">Age (Years)</label>
+                            <span class="text-[11px] text-slate-400">Range: 2 – 120</span>
+                        </div>
+                        <div class="relative">
+                            <input id="ageInput" type="number" inputmode="numeric" min="2" max="120" step="1" value="28"
+                                class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">yrs</span>
+                        </div>
+                        <p id="ageError" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+                    </div>
+
+                    <!-- Height Unit Selector & Inputs -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="text-xs font-semibold text-slate-700">Height</label>
+                            <div class="inline-flex p-0.5 bg-slate-100 rounded-lg border border-slate-200/70" role="group" aria-label="Height Unit">
+                                <button type="button" data-height-unit="cm" class="height-unit-btn px-2 py-0.5 text-[11px] font-semibold rounded-md transition-all bg-white text-brand-700 shadow-sm">cm</button>
+                                <button type="button" data-height-unit="m" class="height-unit-btn px-2 py-0.5 text-[11px] font-semibold rounded-md transition-all text-slate-600 hover:text-slate-900">m</button>
+                                <button type="button" data-height-unit="ftin" class="height-unit-btn px-2 py-0.5 text-[11px] font-semibold rounded-md transition-all text-slate-600 hover:text-slate-900">ft / in</button>
+                            </div>
+                        </div>
+
+                        <!-- Height Input (Centimeters) -->
+                        <div id="cmHeightGroup">
+                            <div class="relative">
+                                <input id="heightCmInput" type="number" inputmode="decimal" min="50" max="250" step="0.5" value="175"
+                                    class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">cm</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">Range: 50 – 250 cm</p>
+                            <p id="heightCmError" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+                        </div>
+
+                        <!-- Height Input (Meters) -->
+                        <div id="mHeightGroup" class="hidden">
+                            <div class="relative">
+                                <input id="heightMInput" type="number" inputmode="decimal" min="0.50" max="2.50" step="0.01" value="1.75"
+                                    class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">m</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">Range: 0.50 – 2.50 m</p>
+                            <p id="heightMError" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+                        </div>
+
+                        <!-- Height Input (Feet & Inches) -->
+                        <div id="ftinHeightGroup" class="hidden">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="relative">
+                                    <input id="heightFtInput" type="number" inputmode="numeric" min="1" max="8" step="1" value="5"
+                                        class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all">
+                                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">ft</span>
+                                </div>
+                                <div class="relative">
+                                    <input id="heightInInput" type="number" inputmode="decimal" min="0" max="11.9" step="0.5" value="9"
+                                        class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all">
+                                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">in</span>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">Range: 1'8" – 8'2"</p>
+                            <p id="heightImpError" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+                        </div>
+                    </div>
+
+                    <!-- Optional Current Weight Input -->
+                    <div class="pt-1 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="weightInput" class="text-xs font-semibold text-slate-700">
+                                Current Weight <span class="text-slate-400 font-normal">(Optional)</span>
+                            </label>
+                            <span id="weightRangeHint" class="text-[11px] text-slate-400">Range: 5 – 300 kg</span>
+                        </div>
+                        <div class="relative">
+                            <input id="weightInput" type="number" inputmode="decimal" placeholder="e.g., 72" step="0.1"
+                                class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all">
+                            <span id="weightUnitLabel" class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">kg</span>
+                        </div>
+                        <p id="weightError" class="hidden text-xs text-rose-600 mt-1 font-medium"></p>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex items-center gap-3 pt-2">
+                        <button type="submit" class="flex-1 bg-gradient-to-r from-brand-600 to-emerald-600 hover:from-brand-700 hover:to-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow-sm hover:shadow transition-all text-sm active:scale-[0.98]">
+                            Calculate Range
+                        </button>
+                        <button type="button" id="resetBtn" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-semibold text-sm transition-all active:scale-[0.98]">
+                            Reset
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Right Column: Results & Visual Gauge -->
+            <section class="lg:col-span-7 space-y-5">
+
+                <!-- Primary Result Card -->
+                <div id="resultsCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 fade-in">
+                    <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+                        <div>
+                            <p id="resultSubtitle" class="text-xs font-semibold uppercase tracking-wider text-brand-600">Healthy Weight Range</p>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span id="healthyRangeValue" class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">--</span>
+                                <span id="healthyRangeUnit" class="text-base font-semibold text-slate-500">kg</span>
+                            </div>
+                        </div>
+
+                        <!-- Current Weight Status Badge (Shown when current weight is entered) -->
+                        <div id="statusBadgeContainer" class="hidden">
+                            <span id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border">
+                                Healthy Weight
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Secondary Metric Pills -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                            <p id="idealLabel" class="text-[11px] font-medium text-slate-500">Ideal Weight (Devine)</p>
+                            <p id="idealValue" class="text-base font-bold text-slate-900 mt-0.5">--</p>
+                        </div>
+                        <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                            <p class="text-[11px] font-medium text-slate-500">Target BMI Band</p>
+                            <p id="targetBmiBand" class="text-base font-bold text-slate-900 mt-0.5">18.5 – 24.9</p>
+                        </div>
+                        <div id="currentBmiBox" class="col-span-2 sm:col-span-1 bg-brand-50/70 rounded-xl p-3 border border-brand-100 hidden">
+                            <p class="text-[11px] font-medium text-brand-700">Your Current BMI</p>
+                            <p id="currentBmiValue" class="text-base font-bold text-brand-900 mt-0.5">--</p>
+                        </div>
+                    </div>
+
+                    <!-- Visual Weight Gauge Bar -->
+                    <div class="mt-2">
+                        <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-2">
+                            <span>Visual Weight Scale</span>
+                            <span id="markerLegend" class="text-slate-600 font-semibold">Marker: Ideal Midpoint</span>
+                        </div>
+
+                        <div class="relative pt-5 pb-6">
+                            <!-- Marker Pin -->
+                            <div id="gaugeMarker" class="gauge-marker absolute top-0 -translate-x-1/2 z-10 flex flex-col items-center pointer-events-none" style="left: 50%;">
+                                <span id="markerText" class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-bold shadow-sm whitespace-nowrap">--</span>
+                                <div class="w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-slate-900"></div>
+                            </div>
+
+                            <!-- 4-Zone Bar -->
+                            <div class="h-4 w-full rounded-full overflow-hidden flex shadow-inner bg-slate-100">
+                                <div class="h-full bg-sky-400" style="width: 22%" title="Underweight"></div>
+                                <div class="h-full bg-emerald-500" style="width: 34%" title="Healthy Range"></div>
+                                <div class="h-full bg-amber-400" style="width: 22%" title="Overweight"></div>
+                                <div class="h-full bg-rose-500" style="width: 22%" title="Higher Range / Obese"></div>
+                            </div>
+
+                            <!-- Tick Labels -->
+                            <div class="relative w-full mt-2 h-4 text-[10px] sm:text-[11px] font-semibold text-slate-500">
+                                <span class="absolute left-0">Under</span>
+                                <span id="tickLow" class="absolute -translate-x-1/2 text-slate-700" style="left: 22%;">--</span>
+                                <span id="tickHigh" class="absolute -translate-x-1/2 text-slate-700" style="left: 56%;">--</span>
+                                <span id="tickObese" class="absolute -translate-x-1/2 text-slate-700" style="left: 78%;">--</span>
+                                <span class="absolute right-0">Higher</span>
+                            </div>
+                        </div>
+
+                        <!-- Zone Legend -->
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600 pt-2 border-t border-slate-100">
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400"></span>Underweight</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Healthy Range</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>Overweight</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>Obese / Higher</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Child/Teen Medical Notice (Hidden in Adult mode) -->
+                <div id="pediatricNotice" class="hidden bg-amber-50 border border-amber-200/80 rounded-2xl p-4 flex gap-3 items-start fade-in">
+                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div class="text-xs leading-relaxed text-amber-900">
+                        <p class="font-bold mb-0.5">Pediatric Growth Chart Recommendation</p>
+                        <p>Children and teens are still growing, so healthy weight depends on age, sex, and growth velocity. The range shown above uses <strong>approximate 5th to 85th BMI-for-age percentile bands</strong>. For an accurate clinical assessment, please consult official <strong>WHO/CDC growth charts</strong> and a pediatrician.</p>
+                    </div>
+                </div>
+
+                <!-- Method & Formula Breakdown Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+                    <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                        </svg>
+                        How This Is Calculated
+                    </h3>
+                    <div id="breakdownContent" class="space-y-3 text-xs text-slate-600 leading-relaxed">
+                        <!-- Dynamically populated via JS -->
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer Disclaimer -->
+    <footer class="mt-auto border-t border-slate-200/80 bg-white/70">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center">
+            <p class="text-[11px] text-slate-500 max-w-2xl mx-auto leading-relaxed">
+                <strong>Disclaimer:</strong> All calculations and weight ranges provided by VitalWeight are estimates for informational and educational purposes only. They do not account for muscle mass, bone density, ethnicity, or medical conditions and are not a substitute for professional medical advice, diagnosis, or treatment.
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * Approximate BMI-for-age percentile cutoffs (5th, 85th, 95th) for ages 2-19.
+         * Modeled smoothly on standard CDC/WHO reference trends for educational estimation.
+         */
+        const PEDIATRIC_BMI_REF = {
+            male: {
+                2:  [14.7, 18.2, 19.3], 3:  [14.4, 17.4, 18.3], 4:  [14.0, 16.9, 17.8],
+                5:  [13.8, 16.8, 17.9], 6:  [13.7, 17.0, 18.4], 7:  [13.7, 17.4, 19.2],
+                8:  [13.8, 17.9, 20.1], 9:  [14.0, 18.6, 21.1], 10: [14.2, 19.4, 22.2],
+                11: [14.5, 20.2, 23.2], 12: [15.0, 21.0, 24.2], 13: [15.5, 21.8, 25.2],
+                14: [16.0, 22.6, 26.0], 15: [16.5, 23.4, 26.8], 16: [17.1, 24.2, 27.6],
+                17: [17.7, 24.9, 28.2], 18: [18.2, 25.6, 29.0], 19: [18.7, 26.3, 29.7]
+            },
+            female: {
+                2:  [14.4, 18.0, 19.1], 3:  [14.0, 17.2, 18.3], 4:  [13.7, 16.8, 18.0],
+                5:  [13.5, 16.8, 18.3], 6:  [13.4, 17.1, 18.8], 7:  [13.4, 17.6, 19.6],
+                8:  [13.5, 18.3, 20.7], 9:  [13.7, 19.1, 21.8], 10: [14.0, 19.9, 23.0],
+                11: [14.4, 20.8, 24.1], 12: [14.8, 21.7, 25.2], 13: [15.3, 22.6, 26.3],
+                14: [15.8, 23.4, 27.2], 15: [16.3, 24.0, 28.1], 16: [16.8, 24.7, 28.9],
+                17: [17.2, 25.2, 29.6], 18: [17.6, 25.7, 30.3], 19: [17.8, 26.1, 31.0]
+            }
+        };
+
+        // App State
+        let currentUnit = 'metric'; // Weight unit: 'metric' (kg) | 'imperial' (lbs)
+        let currentHeightUnit = 'cm'; // Height unit: 'cm' | 'm' | 'ftin'
+
+        // DOM Elements
+        const els = {
+            unitMetricBtn: document.getElementById('unitMetricBtn'),
+            unitImperialBtn: document.getElementById('unitImperialBtn'),
+            heightUnitBtns: document.querySelectorAll('.height-unit-btn'),
+            presetChildBtn: document.getElementById('presetChildBtn'),
+            presetAdultBtn: document.getElementById('presetAdultBtn'),
+            modeBadge: document.getElementById('modeBadge'),
+            calcForm: document.getElementById('calcForm'),
+            ageInput: document.getElementById('ageInput'),
+            ageError: document.getElementById('ageError'),
+            cmHeightGroup: document.getElementById('cmHeightGroup'),
+            heightCmInput: document.getElementById('heightCmInput'),
+            heightCmError: document.getElementById('heightCmError'),
+            mHeightGroup: document.getElementById('mHeightGroup'),
+            heightMInput: document.getElementById('heightMInput'),
+            heightMError: document.getElementById('heightMError'),
+            ftinHeightGroup: document.getElementById('ftinHeightGroup'),
+            heightFtInput: document.getElementById('heightFtInput'),
+            heightInInput: document.getElementById('heightInInput'),
+            heightImpError: document.getElementById('heightImpError'),
+            weightInput: document.getElementById('weightInput'),
+            weightUnitLabel: document.getElementById('weightUnitLabel'),
+            weightRangeHint: document.getElementById('weightRangeHint'),
+            weightError: document.getElementById('weightError'),
+            resetBtn: document.getElementById('resetBtn'),
+            // Results
+            resultSubtitle: document.getElementById('resultSubtitle'),
+            healthyRangeValue: document.getElementById('healthyRangeValue'),
+            healthyRangeUnit: document.getElementById('healthyRangeUnit'),
+            statusBadgeContainer: document.getElementById('statusBadgeContainer'),
+            statusBadge: document.getElementById('statusBadge'),
+            idealLabel: document.getElementById('idealLabel'),
+            idealValue: document.getElementById('idealValue'),
+            targetBmiBand: document.getElementById('targetBmiBand'),
+            currentBmiBox: document.getElementById('currentBmiBox'),
+            currentBmiValue: document.getElementById('currentBmiValue'),
+            markerLegend: document.getElementById('markerLegend'),
+            gaugeMarker: document.getElementById('gaugeMarker'),
+            markerText: document.getElementById('markerText'),
+            tickLow: document.getElementById('tickLow'),
+            tickHigh: document.getElementById('tickHigh'),
+            tickObese: document.getElementById('tickObese'),
+            pediatricNotice: document.getElementById('pediatricNotice'),
+            breakdownContent: document.getElementById('breakdownContent'),
+        };
+
+        // Conversion helpers
+        const KG_TO_LBS = 2.20462262;
+        const CM_PER_IN = 2.54;
+
+        function formatWeight(kg, includeUnit = false) {
+            if (currentUnit === 'imperial') {
+                const lbs = kg * KG_TO_LBS;
+                return includeUnit ? `${lbs.toFixed(1)} lbs` : lbs.toFixed(1);
+            }
+            return includeUnit ? `${kg.toFixed(1)} kg` : kg.toFixed(1);
+        }
+
+        function getSex() {
+            return document.querySelector('input[name="sex"]:checked').value;
+        }
+
+        function showError(el, msg) {
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function clearErrors() {
+            [els.ageError, els.heightCmError, els.heightMError, els.heightImpError, els.weightError].forEach(el => {
+                el.textContent = '';
+                el.classList.add('hidden');
+            });
+        }
+
+        // Helper: Read current height in centimeters from whichever height unit is active
+        function getCurrentHeightCm() {
+            if (currentHeightUnit === 'cm') {
+                return parseFloat(els.heightCmInput.value);
+            } else if (currentHeightUnit === 'm') {
+                const m = parseFloat(els.heightMInput.value);
+                return isNaN(m) ? NaN : m * 100;
+            } else {
+                const ft = parseFloat(els.heightFtInput.value) || 0;
+                const inches = parseFloat(els.heightInInput.value) || 0;
+                return (ft * 12 + inches) * CM_PER_IN;
+            }
+        }
+
+        // Helper: Write a centimeter value into all height inputs so switching stays accurate
+        function setAllHeightInputsFromCm(cm) {
+            if (isNaN(cm) || cm <= 0) return;
+            els.heightCmInput.value = parseFloat(cm.toFixed(1));
+            els.heightMInput.value = (cm / 100).toFixed(2);
+            const totalInches = cm / CM_PER_IN;
+            let ft = Math.floor(totalInches / 12);
+            let inches = Math.round((totalInches - ft * 12) * 2) / 2;
+            if (inches >= 12) {
+                ft += 1;
+                inches = 0;
+            }
+            els.heightFtInput.value = ft;
+            els.heightInInput.value = inches;
+        }
+
+        // Switch Height Unit with seamless conversion
+        function setHeightUnit(newHeightUnit) {
+            if (newHeightUnit === currentHeightUnit) return;
+            const cm = getCurrentHeightCm();
+            if (!isNaN(cm) && cm > 0) {
+                setAllHeightInputsFromCm(cm);
+            }
+            currentHeightUnit = newHeightUnit;
+
+            els.heightUnitBtns.forEach(btn => {
+                const isActive = btn.dataset.heightUnit === newHeightUnit;
+                btn.className = isActive
+                    ? 'height-unit-btn px-2 py-0.5 text-[11px] font-semibold rounded-md transition-all bg-white text-brand-700 shadow-sm'
+                    : 'height-unit-btn px-2 py-0.5 text-[11px] font-semibold rounded-md transition-all text-slate-600 hover:text-slate-900';
+            });
+
+            els.cmHeightGroup.classList.toggle('hidden', newHeightUnit !== 'cm');
+            els.mHeightGroup.classList.toggle('hidden', newHeightUnit !== 'm');
+            els.ftinHeightGroup.classList.toggle('hidden', newHeightUnit !== 'ftin');
+
+            calculate();
+        }
+
+        // Toggle Weight Unit System (kg / lbs) independently from Height Unit
+        function setUnit(newUnit) {
+            if (newUnit === currentUnit) return;
+
+            if (newUnit === 'imperial') {
+                const wKg = parseFloat(els.weightInput.value);
+                if (!isNaN(wKg) && wKg > 0) {
+                    els.weightInput.value = (wKg * KG_TO_LBS).toFixed(1);
+                }
+            } else {
+                const wLbs = parseFloat(els.weightInput.value);
+                if (!isNaN(wLbs) && wLbs > 0) {
+                    els.weightInput.value = (wLbs / KG_TO_LBS).toFixed(1);
+                }
+            }
+
+            currentUnit = newUnit;
+
+            // Update UI toggles
+            const isMetric = currentUnit === 'metric';
+            els.unitMetricBtn.className = isMetric
+                ? 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 bg-white text-brand-700 shadow-sm'
+                : 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900';
+            els.unitImperialBtn.className = !isMetric
+                ? 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 bg-white text-brand-700 shadow-sm'
+                : 'px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900';
+
+            els.weightUnitLabel.textContent = isMetric ? 'kg' : 'lbs';
+            els.healthyRangeUnit.textContent = isMetric ? 'kg' : 'lbs';
+            els.weightRangeHint.textContent = isMetric ? 'Range: 5 – 300 kg' : 'Range: 11 – 660 lbs';
+
+            calculate();
+        }
+
+        // Update Mode Badge & Preset buttons based on age
+        function updateModeUI(isChild) {
+            if (isChild) {
+                els.modeBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Child / Teen (2–19)`;
+                els.modeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 transition-colors';
+                els.presetChildBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-brand-700 shadow-sm';
+                els.presetAdultBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+                els.pediatricNotice.classList.remove('hidden');
+            } else {
+                els.modeBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span>Adult (20+)`;
+                els.modeBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200/80 transition-colors';
+                els.presetAdultBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all bg-white text-brand-700 shadow-sm';
+                els.presetChildBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+                els.pediatricNotice.classList.add('hidden');
+            }
+        }
+
+        // Main Calculation & Validation Function
+        function calculate() {
+            clearErrors();
+            let valid = true;
+
+            // 1. Validate Age
+            const age = parseInt(els.ageInput.value, 10);
+            if (isNaN(age) || age < 2 || age > 120) {
+                showError(els.ageError, 'Please enter an age between 2 and 120 years.');
+                valid = false;
+            }
+
+            // 2. Validate Height & convert to cm
+            let heightCm = 0;
+            if (currentHeightUnit === 'cm') {
+                heightCm = parseFloat(els.heightCmInput.value);
+                if (isNaN(heightCm) || heightCm < 50 || heightCm > 250) {
+                    showError(els.heightCmError, 'Please enter a height between 50 and 250 cm.');
+                    valid = false;
+                }
+            } else if (currentHeightUnit === 'm') {
+                const m = parseFloat(els.heightMInput.value);
+                heightCm = m * 100;
+                if (isNaN(m) || m < 0.50 || m > 2.50) {
+                    showError(els.heightMError, 'Please enter a height between 0.50 and 2.50 m.');
+                    valid = false;
+                }
+            } else {
+                const ft = parseFloat(els.heightFtInput.value) || 0;
+                const inches = parseFloat(els.heightInInput.value) || 0;
+                const totalInches = ft * 12 + inches;
+                heightCm = totalInches * CM_PER_IN;
+                if (isNaN(totalInches) || totalInches < 20 || totalInches > 98) {
+                    showError(els.heightImpError, 'Please enter a valid height (1\'8" – 8\'2").');
+                    valid = false;
+                }
+            }
+
+            // 3. Validate Optional Current Weight & convert to kg
+            let currentWeightKg = null;
+            const rawWeight = els.weightInput.value.trim();
+            if (rawWeight !== '') {
+                const val = parseFloat(rawWeight);
+                const minW = currentUnit === 'metric' ? 5 : 11;
+                const maxW = currentUnit === 'metric' ? 300 : 660;
+                if (isNaN(val) || val < minW || val > maxW) {
+                    showError(els.weightError, `Please enter a weight between ${minW} and ${maxW} ${currentUnit === 'metric' ? 'kg' : 'lbs'}.`);
+                    valid = false;
+                } else {
+                    currentWeightKg = currentUnit === 'metric' ? val : val / KG_TO_LBS;
+                }
+            }
+
+            if (!valid) return;
+
+            const sex = getSex();
+            const isChild = age < 20;
+            updateModeUI(isChild);
+
+            const heightM = heightCm / 100;
+            const heightIn = heightCm / CM_PER_IN;
+
+            let bmiLow, bmiHigh, bmiObese, idealWeightKg;
+
+            if (isChild) {
+                const clampedAge = Math.min(19, Math.max(2, age));
+                [bmiLow, bmiHigh, bmiObese] = PEDIATRIC_BMI_REF[sex][clampedAge];
+                // Midpoint of 5th and 85th percentile as estimated reference midpoint
+                const midBmi = (bmiLow + bmiHigh) / 2;
+                idealWeightKg = midBmi * heightM * heightM;
+
+                els.resultSubtitle.textContent = `Estimated Healthy Range (Ages 2–19)`;
+                els.idealLabel.textContent = 'Estimated Midpoint';
+                els.targetBmiBand.textContent = `${bmiLow.toFixed(1)} – ${bmiHigh.toFixed(1)}`;
+            } else {
+                bmiLow = 18.5;
+                bmiHigh = 24.9;
+                bmiObese = 30.0;
+
+                // Devine Formula for Ideal Body Weight
+                const inchesOver5Ft = heightIn - 60;
+                if (sex === 'male') {
+                    idealWeightKg = 50 + 2.3 * inchesOver5Ft;
+                } else {
+                    idealWeightKg = 45.5 + 2.3 * inchesOver5Ft;
+                }
+                // Guardrail for very short adult heights
+                if (idealWeightKg < bmiLow * heightM * heightM) {
+                    idealWeightKg = ((bmiLow + bmiHigh) / 2) * heightM * heightM;
+                }
+
+                els.resultSubtitle.textContent = 'Healthy Weight Range (WHO BMI)';
+                els.idealLabel.textContent = 'Ideal Weight (Devine)';
+                els.targetBmiBand.textContent = '18.5 – 24.9';
+            }
+
+            const minHealthyKg = bmiLow * heightM * heightM;
+            const maxHealthyKg = bmiHigh * heightM * heightM;
+            const obeseThresholdKg = bmiObese * heightM * heightM;
+
+            // Display Primary Numbers
+            els.healthyRangeValue.textContent = `${formatWeight(minHealthyKg)} – ${formatWeight(maxHealthyKg)}`;
+            els.healthyRangeUnit.textContent = currentUnit === 'metric' ? 'kg' : 'lbs';
+            els.idealValue.textContent = formatWeight(idealWeightKg, true);
+
+            // Update Gauge Tick Labels
+            els.tickLow.textContent = formatWeight(minHealthyKg);
+            els.tickHigh.textContent = formatWeight(maxHealthyKg);
+            els.tickObese.textContent = formatWeight(obeseThresholdKg);
+
+            // Determine Marker Position & Optional Current Weight Analysis
+            const unitStr = currentUnit === 'metric' ? 'kg' : 'lbs';
+            const weightToMark = currentWeightKg !== null ? currentWeightKg : idealWeightKg;
+
+            // Map weight onto the 4-segment bar:
+            // [0%..22%] = < minHealthyKg (lower bound at minHealthyKg * 0.72)
+            // [22%..56%] = minHealthyKg..maxHealthyKg
+            // [56%..78%] = maxHealthyKg..obeseThresholdKg
+            // [78%..100%] = > obeseThresholdKg (upper bound at obeseThresholdKg * 1.25)
+            const lowerBound = minHealthyKg * 0.72;
+            const upperBound = obeseThresholdKg * 1.25;
+            let pct = 50;
+
+            if (weightToMark <= minHealthyKg) {
+                pct = ((weightToMark - lowerBound) / (minHealthyKg - lowerBound)) * 22;
+            } else if (weightToMark <= maxHealthyKg) {
+                pct = 22 + ((weightToMark - minHealthyKg) / (maxHealthyKg - minHealthyKg)) * 34;
+            } else if (weightToMark <= obeseThresholdKg) {
+                pct = 56 + ((weightToMark - maxHealthyKg) / (obeseThresholdKg - maxHealthyKg)) * 22;
+            } else {
+                pct = 78 + ((weightToMark - obeseThresholdKg) / (upperBound - obeseThresholdKg)) * 22;
+            }
+            pct = Math.max(3, Math.min(97, pct));
+            els.gaugeMarker.style.left = `${pct}%`;
+
+            if (currentWeightKg !== null) {
+                const bmi = currentWeightKg / (heightM * heightM);
+                els.currentBmiBox.classList.remove('hidden');
+                els.currentBmiValue.textContent = `${bmi.toFixed(1)} kg/m²`;
+                els.statusBadgeContainer.classList.remove('hidden');
+                els.markerLegend.textContent = 'Marker: Your Current Weight';
+                els.markerText.textContent = `You: ${formatWeight(currentWeightKg)} ${unitStr}`;
+
+                let label, classes;
+                if (bmi < bmiLow) {
+                    label = isChild ? 'Below Est. Range (<5th %)' : 'Underweight';
+                    classes = 'bg-sky-50 text-sky-800 border-sky-200';
+                } else if (bmi <= bmiHigh) {
+                    label = isChild ? 'Within Est. Range (5–85th %)' : 'Healthy Weight';
+                    classes = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                } else if (bmi < bmiObese) {
+                    label = isChild ? 'Above Est. Range (85–95th %)' : 'Overweight';
+                    classes = 'bg-amber-50 text-amber-800 border-amber-200';
+                } else {
+                    label = isChild ? 'Well Above Range (≥95th %)' : 'Obese Range';
+                    classes = 'bg-rose-50 text-rose-800 border-rose-200';
+                }
+                els.statusBadge.textContent = label;
+                els.statusBadge.className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border ${classes}`;
+            } else {
+                els.currentBmiBox.classList.add('hidden');
+                els.statusBadgeContainer.classList.add('hidden');
+                els.markerLegend.textContent = isChild ? 'Marker: Est. Midpoint' : 'Marker: Ideal Weight (Devine)';
+                els.markerText.textContent = `Ideal: ${formatWeight(idealWeightKg)} ${unitStr}`;
+            }
+
+            // Update Formula Breakdown
+            if (isChild) {
+                els.breakdownContent.innerHTML = `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <p class="font-semibold text-slate-800 mb-1">1. Approximate BMI-for-Age Percentile Band</p>
+                        <p>For a <strong>${age}-year-old ${sex}</strong>, the estimated 5th–85th percentile BMI band is <strong>${bmiLow.toFixed(1)} – ${bmiHigh.toFixed(1)} kg/m²</strong>. Multiplying by height squared (${heightM.toFixed(2)} m)² yields <strong>${formatWeight(minHealthyKg, true)} – ${formatWeight(maxHealthyKg, true)}</strong>.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <p class="font-semibold text-slate-800 mb-1">2. Note on Pediatric Growth</p>
+                        <p>Adult BMI cutoffs (18.5–24.9) do not apply to children and teens. This tool uses age- and sex-specific approximations modeled after CDC/WHO reference trends.</p>
+                    </div>
+                `;
+            } else {
+                const formulaStr = sex === 'male'
+                    ? '50 kg + 2.3 kg × (height in inches − 60)'
+                    : '45.5 kg + 2.3 kg × (height in inches − 60)';
+                els.breakdownContent.innerHTML = `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <p class="font-semibold text-slate-800 mb-1">1. Standard WHO Healthy BMI Range</p>
+                        <p>For adults aged 20+, a healthy BMI is defined as <strong>18.5 – 24.9 kg/m²</strong>. At your height of <strong>${heightM.toFixed(2)} m</strong>, this equals <strong>${formatWeight(minHealthyKg, true)} – ${formatWeight(maxHealthyKg, true)}</strong>.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                        <p class="font-semibold text-slate-800 mb-1">2. Devine Ideal Body Weight Formula (${sex === 'male' ? 'Male' : 'Female'})</p>
+                        <p class="font-mono text-[11px] bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 inline-block mt-0.5 text-slate-700">${formulaStr}</p>
+                        <p class="mt-1">Estimated Ideal Weight: <strong>${formatWeight(idealWeightKg, true)}</strong>.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Event Listeners
+        els.unitMetricBtn.addEventListener('click', () => setUnit('metric'));
+        els.unitImperialBtn.addEventListener('click', () => setUnit('imperial'));
+
+        els.heightUnitBtns.forEach(btn => {
+            btn.addEventListener('click', () => setHeightUnit(btn.dataset.heightUnit));
+        });
+
+        els.presetChildBtn.addEventListener('click', () => {
+            els.ageInput.value = 10;
+            setAllHeightInputsFromCm(138);
+            els.weightInput.value = '';
+            calculate();
+        });
+
+        els.presetAdultBtn.addEventListener('click', () => {
+            els.ageInput.value = 28;
+            setAllHeightInputsFromCm(175);
+            els.weightInput.value = '';
+            calculate();
+        });
+
+        els.calcForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            calculate();
+        });
+
+        // Live recalculation on input changes
+        [els.ageInput, els.heightCmInput, els.heightMInput, els.heightFtInput, els.heightInInput, els.weightInput].forEach(input => {
+            input.addEventListener('input', calculate);
+        });
+        document.querySelectorAll('input[name="sex"]').forEach(radio => {
+            radio.addEventListener('change', calculate);
+        });
+
+        els.resetBtn.addEventListener('click', () => {
+            document.querySelector('input[name="sex"][value="male"]').checked = true;
+            els.ageInput.value = 28;
+            setAllHeightInputsFromCm(175);
+            els.weightInput.value = '';
+            calculate();
+        });
+
+        els.presetAdultBtn.addEventListener('click', () => {
+            els.ageInput.value = 28;
+            if (currentUnit === 'metric') {
+                els.heightCmInput.value = 175;
+            } else {
+                els.heightFtInput.value = 5;
+                els.heightInInput.value = 9;
+            }
+            els.weightInput.value = '';
+            calculate();
+        });
+
+        els.calcForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            calculate();
+        });
+
+        // Live recalculation on input changes
+        [els.ageInput, els.heightCmInput, els.heightFtInput, els.heightInInput, els.weightInput].forEach(input => {
+            input.addEventListener('input', calculate);
+        });
+        document.querySelectorAll('input[name="sex"]').forEach(radio => {
+            radio.addEventListener('change', calculate);
+        });
+
+        els.resetBtn.addEventListener('click', () => {
+            document.querySelector('input[name="sex"][value="male"]').checked = true;
+            els.ageInput.value = 28;
+            if (currentUnit === 'metric') {
+                els.heightCmInput.value = 175;
+            } else {
+                els.heightFtInput.value = 5;
+                els.heightInInput.value = 9;
+            }
+            els.weightInput.value = '';
+            calculate();
+        });
+
+        // Initial run on load
+        window.addEventListener('DOMContentLoaded', calculate);
+    </script>
+</body>
+</html>
